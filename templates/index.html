@@ -1,0 +1,397 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+  <h2 class="card__title">Ingresa tus datos de hoy</h2>
+  <form method="post" class="form-grid" novalidate>
+    <div class="form-field">
+      <label for="tiempo_pantalla">Horas de pantalla</label>
+      <input type="text" id="tiempo_pantalla" name="tiempo_pantalla" placeholder="Ej: 4.5" value="{{ default_tiempo }}" required>
+      {% if errores.get("tiempo_pantalla") %}
+        <small class="error">{{ errores["tiempo_pantalla"] }}</small>
+      {% endif %}
+    </div>
+
+    <div class="form-field">
+      <label for="descansos">Descansos (entero)</label>
+      <input type="number" id="descansos" name="descansos" min="0" step="1" value="{{ default_descansos }}" required>
+      {% if errores.get("descansos") %}
+        <small class="error">{{ errores["descansos"] }}</small>
+      {% endif %}
+    </div>
+
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">Calcular</button>
+      <button class="btn btn-ghost" type="reset">Limpiar</button>
+    </div>
+  </form>
+</section>
+
+{% if datos %}
+<section class="card card--result">
+  <h2 class="card__title">Resumen de Hoy</h2>
+
+  <div class="metrics">
+    <div class="metric">
+      <span class="metric__label">🕒 Tiempo de pantalla</span>
+      <span class="metric__value">{{ '%.1f'|format(datos.tiempo_pantalla) }} h</span>
+    </div>
+
+    <div class="metric">
+      <span class="metric__label">🚦 Nivel de Sobrecarga</span>
+      <span class="{{ datos.nivel_sobrecarga | badge_class }}">{{ datos.nivel_sobrecarga }}</span>
+    </div>
+
+    <div class="metric">
+      <span class="metric__label">💚 Índice de Bienestar</span>
+      <div class="gauge">
+        <div class="gauge__bar" style="width: {{ datos.indice_bienestar | gauge_width }}"></div>
+      </div>
+      <span class="metric__value">{{ datos.indice_bienestar }}%</span>
+    </div>
+  </div>
+
+  <div class="recommendation">
+    <h3>💡 Recomendación</h3>
+    <p>{{ datos.recomendacion }}</p>
+  </div>
+
+  <!-- Botón para iniciar timer de descanso -->
+  <div style="margin-top: 1.5rem;">
+    <button class="btn btn-primary" id="btnIniciarDescanso" style="width: 100%;">
+      👁️ Iniciar Descanso de 20 segundos
+    </button>
+  </div>
+</section>
+{% endif %}
+
+<!-- Sección de Gráfico Semanal -->
+{% if datos_semana %}
+<section class="card">
+  <h2 class="card__title">📊 Resumen de la Semana</h2>
+  <div class="chart-container">
+    <canvas id="weeklyChart"></canvas>
+  </div>
+  
+  <div class="week-stats">
+    <div class="week-stat-item">
+      <span class="week-stat-label">Promedio diario</span>
+      <span class="week-stat-value">
+        {% set total_horas = datos_semana | sum(attribute='tiempo_pantalla') %}
+        {% set dias_con_datos = datos_semana | selectattr('tiempo_pantalla', 'gt', 0) | list | length %}
+        {% if dias_con_datos > 0 %}
+          {{ '%.1f'|format(total_horas / dias_con_datos) }} h
+        {% else %}
+          0.0 h
+        {% endif %}
+      </span>
+    </div>
+    <div class="week-stat-item">
+      <span class="week-stat-label">Total de descansos</span>
+      <span class="week-stat-value">
+        {{ datos_semana | sum(attribute='descansos') }}
+      </span>
+    </div>
+    <div class="week-stat-item">
+      <span class="week-stat-label">Bienestar promedio</span>
+      <span class="week-stat-value">
+        {% set total_bienestar = datos_semana | sum(attribute='indice_bienestar') %}
+        {% set dias_con_datos = datos_semana | selectattr('indice_bienestar', 'gt', 0) | list | length %}
+        {% if dias_con_datos > 0 %}
+          {{ '%.0f'|format(total_bienestar / dias_con_datos) }}%
+        {% else %}
+          0%
+        {% endif %}
+      </span>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<!-- Sección de Historial -->
+{% if historial %}
+<section class="card">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+    <h2 class="card__title" style="margin: 0;">📋 Historial Completo</h2>
+    <button class="btn btn-ghost" id="btnToggleHistorial">
+      <span id="toggleIcon">▼</span> Ver Historial
+    </button>
+  </div>
+  
+  <div id="historialContent" style="display: none;">
+    <p class="muted" style="margin-bottom: 1.5rem;">{{ historial|length }} días registrados</p>
+    
+    {% for dia in historial %}
+    <div class="historial-item">
+      <div class="historial-header">
+        <span class="historial-fecha">{{ dia.fecha | formato_fecha }}</span>
+        <span class="historial-fecha-completa">{{ dia.fecha }}</span>
+      </div>
+      
+      <div class="historial-stats">
+        <div class="historial-stat">
+          <span class="stat-label">Pantalla</span>
+          <span class="stat-value">{{ '%.1f'|format(dia.tiempo_pantalla) }}h</span>
+        </div>
+        <div class="historial-stat">
+          <span class="stat-label">Descansos</span>
+          <span class="stat-value">{{ dia.descansos }}</span>
+        </div>
+        <div class="historial-stat">
+          <span class="stat-label">Sobrecarga</span>
+          <span class="{{ dia.nivel_sobrecarga | badge_class }}">{{ dia.nivel_sobrecarga }}</span>
+        </div>
+        <div class="historial-stat">
+          <span class="stat-label">Bienestar</span>
+          <span class="stat-value">{{ dia.indice_bienestar }}%</span>
+        </div>
+      </div>
+      
+      <div class="gauge" style="margin-top: 0.75rem;">
+        <div class="gauge__bar" style="width: {{ dia.indice_bienestar | gauge_width }}"></div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<!-- Modal del Timer -->
+<div id="timerModal" class="modal">
+  <div class="modal-content">
+    <div class="timer-container">
+      <div class="timer-icon">👁️</div>
+      <h2 class="timer-title">Descanso Visual</h2>
+      <p class="timer-subtitle">Mira algo a 6 metros de distancia</p>
+      
+      <div class="timer-circle">
+        <svg class="timer-svg" viewBox="0 0 200 200">
+          <circle class="timer-bg" cx="100" cy="100" r="90"></circle>
+          <circle class="timer-progress" cx="100" cy="100" r="90" id="timerProgress"></circle>
+        </svg>
+        <div class="timer-number" id="timerNumber">20</div>
+      </div>
+      
+      <div id="timerComplete" class="timer-complete" style="display: none;">
+        ¡Completado! ✓
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Datos del gráfico desde Python
+const datosGrafico = {{ datos_semana | tojson }};
+
+// Crear gráfico de barras
+document.addEventListener('DOMContentLoaded', function() {
+  if (datosGrafico && datosGrafico.length > 0) {
+    const ctx = document.getElementById('weeklyChart');
+    
+    new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: datosGrafico.map(d => d.dia_corto),
+        datasets: [
+          {
+            label: 'Horas de Pantalla',
+            data: datosGrafico.map(d => d.tiempo_pantalla),
+            backgroundColor: 'rgba(124, 58, 237, 0.7)',
+            borderColor: 'rgba(124, 58, 237, 1)',
+            borderWidth: 2,
+            borderRadius: 8,
+            yAxisID: 'y'
+          },
+          {
+            label: 'Índice de Bienestar',
+            data: datosGrafico.map(d => d.indice_bienestar),
+            backgroundColor: 'rgba(22, 163, 74, 0.7)',
+            borderColor: 'rgba(22, 163, 74, 1)',
+            borderWidth: 2,
+            borderRadius: 8,
+            yAxisID: 'y1'
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        interaction: {
+          mode: 'index',
+          intersect: false,
+        },
+        plugins: {
+          legend: {
+            display: true,
+            position: 'top',
+            labels: {
+              color: '#e2e8f0',
+              font: {
+                family: 'Montserrat',
+                size: 12,
+                weight: '600'
+              },
+              padding: 15,
+              usePointStyle: true,
+              pointStyle: 'circle'
+            }
+          },
+          tooltip: {
+            backgroundColor: 'rgba(18, 24, 38, 0.95)',
+            titleColor: '#e2e8f0',
+            bodyColor: '#e2e8f0',
+            borderColor: 'rgba(124, 58, 237, 0.5)',
+            borderWidth: 1,
+            padding: 12,
+            displayColors: true,
+            callbacks: {
+              label: function(context) {
+                let label = context.dataset.label || '';
+                if (label) {
+                  label += ': ';
+                }
+                if (context.dataset.yAxisID === 'y') {
+                  label += context.parsed.y.toFixed(1) + ' h';
+                } else {
+                  label += context.parsed.y + '%';
+                }
+                return label;
+              }
+            }
+          }
+        },
+        scales: {
+          x: {
+            grid: {
+              display: false
+            },
+            ticks: {
+              color: '#94a3b8',
+              font: {
+                family: 'Montserrat',
+                size: 11,
+                weight: '600'
+              }
+            }
+          },
+          y: {
+            type: 'linear',
+            position: 'left',
+            title: {
+              display: true,
+              text: 'Horas',
+              color: '#94a3b8',
+              font: {
+                family: 'Montserrat',
+                size: 12,
+                weight: '600'
+              }
+            },
+            grid: {
+              color: 'rgba(148, 163, 184, 0.1)'
+            },
+            ticks: {
+              color: '#94a3b8',
+              font: {
+                family: 'Montserrat',
+                size: 11
+              }
+            }
+          },
+          y1: {
+            type: 'linear',
+            position: 'right',
+            title: {
+              display: true,
+              text: 'Bienestar %',
+              color: '#94a3b8',
+              font: {
+                family: 'Montserrat',
+                size: 12,
+                weight: '600'
+              }
+            },
+            grid: {
+              drawOnChartArea: false
+            },
+            ticks: {
+              color: '#94a3b8',
+              font: {
+                family: 'Montserrat',
+                size: 11
+              }
+            },
+            min: 0,
+            max: 100
+          }
+        }
+      }
+    });
+  }
+
+  // Toggle Historial
+  const btnToggle = document.getElementById('btnToggleHistorial');
+  const historialContent = document.getElementById('historialContent');
+  const toggleIcon = document.getElementById('toggleIcon');
+  
+  if (btnToggle) {
+    btnToggle.addEventListener('click', function() {
+      if (historialContent.style.display === 'none') {
+        historialContent.style.display = 'block';
+        toggleIcon.textContent = '▲';
+        btnToggle.innerHTML = '<span id="toggleIcon">▲</span> Ocultar Historial';
+      } else {
+        historialContent.style.display = 'none';
+        toggleIcon.textContent = '▼';
+        btnToggle.innerHTML = '<span id="toggleIcon">▼</span> Ver Historial';
+      }
+    });
+  }
+  
+  // Timer de descanso
+  const btnIniciarDescanso = document.getElementById('btnIniciarDescanso');
+  const modal = document.getElementById('timerModal');
+  const timerNumber = document.getElementById('timerNumber');
+  const timerProgress = document.getElementById('timerProgress');
+  const timerComplete = document.getElementById('timerComplete');
+  
+  if (btnIniciarDescanso) {
+    btnIniciarDescanso.addEventListener('click', function() {
+      modal.style.display = 'flex';
+      iniciarTimer();
+    });
+  }
+  
+  function iniciarTimer() {
+    let segundos = 20;
+    const circumference = 2 * Math.PI * 90;
+    timerProgress.style.strokeDasharray = circumference;
+    timerComplete.style.display = 'none';
+    
+    const interval = setInterval(function() {
+      segundos--;
+      timerNumber.textContent = segundos;
+      
+      const offset = circumference - (segundos / 20) * circumference;
+      timerProgress.style.strokeDashoffset = offset;
+      
+      if (segundos <= 0) {
+        clearInterval(interval);
+        timerComplete.style.display = 'block';
+        setTimeout(function() {
+          modal.style.display = 'none';
+          timerNumber.textContent = '20';
+          timerProgress.style.strokeDashoffset = 0;
+        }, 2000);
+      }
+    }, 1000);
+  }
+  
+  // Cerrar modal al hacer click fuera
+  modal.addEventListener('click', function(e) {
+    if (e.target === modal) {
+      modal.style.display = 'none';
+    }
+  });
+});
+</script>
+{% endblock %}
