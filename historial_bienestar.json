@@ -1,10 +1,10 @@
 [
   {
     "fecha": "2025-11-01",
-    "tiempo_pantalla": 10.0,
-    "descansos": 2,
-    "indice_bienestar": 60,
-    "nivel_sobrecarga": "Alta",
-    "timestamp": "2025-11-01T00:34:25.787525"
+    "tiempo_pantalla": 5.0,
+    "descansos": 3,
+    "indice_bienestar": 90,
+    "nivel_sobrecarga": "Media",
+    "timestamp": "2025-11-01T17:07:24.363401"
   }
 ]

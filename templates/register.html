@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Registro - Monitor de Bienestar Digital</title>
+  <link rel="icon" type="image/png" href="https://cdn-icons-png.flaticon.com/512/9354/9354114.png">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
+</head>
+<body class="auth-body">
+  <div class="auth-container">
+    <div class="auth-card">
+      <div class="auth-header">
+        <h1 class="auth-title">👁️ Monitor de Bienestar Digital</h1>
+        <p class="auth-subtitle">Crea tu cuenta</p>
+      </div>
+
+      <form method="post" class="auth-form">
+        <div class="form-field">
+          <label for="username">Usuario</label>
+          <input type="text" id="username" name="username" placeholder="Elige un nombre de usuario" 
+                 value="{{ username or '' }}" required autofocus>
+          {% if errores.get("username") %}
+            <small class="error">{{ errores["username"] }}</small>
+          {% endif %}
+        </div>
+
+        <div class="form-field">
+          <label for="email">Email</label>
+          <input type="email" id="email" name="email" placeholder="tu@email.com" 
+                 value="{{ email or '' }}" required>
+          {% if errores.get("email") %}
+            <small class="error">{{ errores["email"] }}</small>
+          {% endif %}
+        </div>
+
+        <div class="form-field">
+          <label for="password">Contraseña</label>
+          <input type="password" id="password" name="password" placeholder="Mínimo 6 caracteres" required>
+          {% if errores.get("password") %}
+            <small class="error">{{ errores["password"] }}</small>
+          {% endif %}
+        </div>
+
+        <div class="form-field">
+          <label for="confirm_password">Confirmar Contraseña</label>
+          <input type="password" id="confirm_password" name="confirm_password" placeholder="Repite tu contraseña" required>
+          {% if errores.get("confirm_password") %}
+            <small class="error">{{ errores["confirm_password"] }}</small>
+          {% endif %}
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%;">
+          Registrarse
+        </button>
+      </form>
+
+      <div class="auth-footer">
+        <p>¿Ya tienes cuenta? <a href="{{ url_for('login') }}" class="auth-link">Inicia sesión aquí</a></p>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

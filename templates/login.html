@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Login - Monitor de Bienestar Digital</title>
+  <link rel="icon" type="image/png" href="https://cdn-icons-png.flaticon.com/512/9354/9354114.png">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    /* Añade esto a tu CSS o mantenlo aquí */
+    .password-container {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .password-container input {
+      width: 100%;
+      padding-right: 40px; /* espacio para el ícono */
+    }
+
+    .toggle-password {
+      position: absolute;
+      right: 10px;
+      cursor: pointer;
+      user-select: none;
+      font-size: 18px;
+      color: var(--muted, #94a3b8);
+      transition: color 0.3s ease;
+    }
+
+    .toggle-password:hover {
+      color: var(--text, #e2e8f0);
+    }
+  </style>
+</head>
+<body class="auth-body">
+  <div class="auth-container">
+    <div class="auth-card">
+      <div class="auth-header">
+        <h1 class="auth-title">👁️ Monitor de Bienestar Digital</h1>
+        <p class="auth-subtitle">Inicia sesión en tu cuenta</p>
+      </div>
+
+      {% if errores.get("general") %}
+        <div class="alert alert-danger">
+          {{ errores["general"] }}
+        </div>
+      {% endif %}
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">
+              {{ message }}
+            </div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      <form method="post" class="auth-form">
+        <div class="form-field">
+          <label for="username">Usuario</label>
+          <input type="text" id="username" name="username" placeholder="Ingresa tu usuario" 
+                 value="{{ username or '' }}" required autofocus>
+          {% if errores.get("username") %}
+            <small class="error">{{ errores["username"] }}</small>
+          {% endif %}
+        </div>
+
+        <div class="form-field">
+          <label for="password">Contraseña</label>
+          <div class="password-container">
+            <input type="password" id="password" name="password" placeholder="Ingresa tu contraseña" required>
+            <span id="togglePassword" class="toggle-password">👁️</span>
+          </div>
+          {% if errores.get("password") %}
+            <small class="error">{{ errores["password"] }}</small>
+          {% endif %}
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%;">
+          Iniciar Sesión
+        </button>
+      </form>
+
+      <div class="auth-footer">
+        <p>¿No tienes cuenta? <a href="{{ url_for('register') }}" class="auth-link">Regístrate aquí</a></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 🔹 Script para mostrar/ocultar contraseña -->
+  <script>
+    const togglePassword = document.getElementById('togglePassword');
+    const passwordInput = document.getElementById('password');
+
+    togglePassword.addEventListener('click', () => {
+      const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+      passwordInput.setAttribute('type', type);
+      togglePassword.textContent = type === 'password' ? '👁️' : '🙈'; // cambia el ícono
+    });
+  </script>
+</body>
+</html>
